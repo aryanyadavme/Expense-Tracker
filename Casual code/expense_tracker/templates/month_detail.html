@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="btn" href="{{ url_for('main.index') }}">← Back</a>
+<h2 style="text-align:center">{{ month }} — Detailed Expenses</h2>
+<div style="max-width:900px;margin:12px auto">
+  <div style="font-weight:700;margin-bottom:8px">Total: {{ total|display_amount }}</div>
+    <a class="btn" href="{{ url_for('main.export_month', month_name=month) }}">Export CSV</a>
+  <table class="expenses-table" style="margin-top:12px">
+    <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr></thead>
+    <tbody>
+      {% for e in expenses %}
+        <tr>
+          <td>{{ e.date }}</td>
+          <td>{{ e.description }}</td>
+          <td>{{ e.category }}</td>
+          <td>{{ e.amount|display_amount }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4">No expenses for this month.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

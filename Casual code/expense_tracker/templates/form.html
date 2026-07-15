@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post">
+  <label>Description<br><input name="description" value="{{ expense.description if expense else '' }}" required></label>
+  <label>Category<br>
+    {% set common = CATEGORIES %}
+    {% if expense and expense.category in common %}
+      {% set sel = expense.category %}
+      {% set custom = '' %}
+    {% elif expense and expense.category %}
+      {% if 'Other' in common %}
+        {% set sel = 'Other' %}
+      {% else %}
+        {% set sel = common[0] if common else 'Other' %}
+      {% endif %}
+      {% set custom = expense.category %}
+    {% else %}
+      {% set sel = common[0] if common else 'Groceries' %}
+      {% set custom = '' %}
+    {% endif %}
+    <select name="category" id="category-select">
+      {% for c in common %}
+        <option value="{{ c }}" {% if c==sel %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <input id="custom-category" name="category" type="text" placeholder="Custom category" value="{{ custom }}" style="display: {% if sel=='Other' %}block{% else %}none{% endif %}; margin-top:6px;">
+  </label>
+  <label>Amount<br><input name="amount" type="number" step="0.01" value="{{ expense.amount if expense else '' }}" required></label>
+  <label>Date (YYYY-MM-DD)<br><input name="date" type="date" value="{{ expense.date if expense else '' }}" required></label>
+  <div class="form-actions">
+    <button type="submit">{{ action }}</button>
+    <a class="btn" href="{{ url_for('main.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+
+<script>
+  // toggle custom category input when "Other" is selected
+  (function(){
+    const sel = document.getElementById('category-select');
+    const custom = document.getElementById('custom-category');
+    if(!sel || !custom) return;
+    sel.addEventListener('change', ()=>{
+      if(sel.value === 'Other'){
+        custom.style.display = 'block';
+        custom.focus();
+      } else {
+        custom.style.display = 'none';
+        custom.value = '';
+      }
+    });
+    // ensure form submits the correct category value: prefer custom when visible
+    const form = sel.closest('form');
+    if(form){
+      form.addEventListener('submit', ()=>{
+        if(custom.style.display==='block' && custom.value.trim()){
+          // copy custom into a hidden input to ensure server receives it
+          // remove the select's name so server gets only one 'category' value
+          sel.removeAttribute('name');
+          custom.setAttribute('name','category');
+        } else {
+          // ensure select has the name
+          sel.setAttribute('name','category');
+          custom.removeAttribute('name');
+        }
+      });
+    }
+  })();
+</script>

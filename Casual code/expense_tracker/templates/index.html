@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+  <a class="btn" href="{{ url_for('main.add') }}">+ Add Expense</a>
+  <a class="btn" href="{{ url_for('main.charts') }}">View Category Pie Chart</a>
+</div>
+
+<table class="expenses-table">
+      <thead><tr><th>Description</th><th>Amount</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody>
+  {% for e in expenses %}
+    <tr>
+      <td>{{ e.description }}</td>
+      <td>{{ e.amount|display_amount }}</td>
+      <td>{{ e.date }}</td>
+      <td>
+        <div class="action-box">
+          <a class="action-link" href="{{ url_for('main.edit', id=e.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('main.delete', id=e.id) }}" onsubmit="return confirm('Delete?')" style="margin:0">
+            <button class="action-delete" type="submit">Delete</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4">No expenses yet.</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><td><strong>Total</strong></td><td colspan="3">{{ total|display_amount }}</td></tr></tfoot>
+</table>
+<section style="margin-top:20px">
+  <h2 style="margin-bottom:8px">Monthly Summary</h2>
+  <div class="months-grid">
+    {% for m in months_with_entries %}
+      <div class="month-card">
+        <h3>{{ m }}</h3>
+          <div class="month-total">{{ month_totals.get(m, 0)|display_amount }}</div>
+        <details>
+          <summary style="cursor:pointer">View by day</summary>
+          <table style="width:100%;margin-top:8px">
+            <thead><tr><th>Day</th><th>Amount</th></tr></thead>
+            <tbody>
+                {% for day,amt in day_totals.get(m, {})|dictsort %}
+                  <tr><td>{{ day }}</td><td>{{ amt|display_amount }}</td></tr>
+              {% else %}
+                <tr><td colspan="2">No entries</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div style="margin-top:8px">
+            <a class="btn" href="{{ url_for('main.export_month', month_name=m) }}">Export {{ m }} CSV</a>
+            <a class="btn" href="{{ url_for('main.month_view', month_name=m) }}" style="background:#0b63a6;margin-left:8px">View Details</a>
+          </div>
+        </details>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div style="margin-top:18px">
+  <h2 style="margin:6px 0">Monthly Totals</h2>
+  <canvas id="monthChart" style="max-height:320px"></canvas>
+  <div style="margin-top:8px">
+    <a class="btn" href="{{ url_for('main.export_monthly_summary') }}">Export Monthly CSV</a>
+    <a class="btn" href="{{ url_for('main.charts') }}" style="background:#0b63a6;margin-left:8px">Open Pie Chart</a>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  window.monthChart = null;
+
+  function initMonthChart(data) {
+    const monthCtx = document.getElementById('monthChart').getContext('2d');
+    if (window.monthChart) window.monthChart.destroy();
+    window.monthChart = new Chart(monthCtx, {
+      type: 'bar',
+      data: {
+        labels: data.months,
+        datasets: [{
+          label: 'Monthly totals (INR)',
+          data: data.month_values,
+          backgroundColor: 'rgba(37,99,235,0.7)',
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {legend: {display: false}},
+        scales: {y: {beginAtZero: true}}
+      }
+    });
+  }
+
+  async function fetchAndUpdate() {
+    const res = await fetch('/api/chart_data');
+    if (!res.ok) return;
+    const data = await res.json();
+    initMonthChart(data);
+  }
+
+  document.addEventListener('DOMContentLoaded', fetchAndUpdate);
+</script>
+
+{% endblock %}

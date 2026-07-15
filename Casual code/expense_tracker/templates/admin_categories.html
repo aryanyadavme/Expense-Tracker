@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Manage Categories</h2>
+<form method="post" style="margin-bottom:12px;display:flex;gap:8px;align-items:center">
+  <input name="name" placeholder="New category name" required style="flex:1;padding:8px;border-radius:6px;border:1px solid #e6eef8">
+  <button class="btn" type="submit">Add</button>
+</form>
+<ul>
+  {% for c in categories %}
+    <li style="margin:6px 0;display:flex;justify-content:space-between;align-items:center;background:#fff;padding:8px;border-radius:6px">
+      <span>{{ c.name }}</span>
+      <form method="post" action="{{ url_for('main.delete_category', id=c.id) }}" style="margin:0">
+        <button class="link-btn" type="submit" onclick="return confirm('Delete category?')">Delete</button>
+      </form>
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

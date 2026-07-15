@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<a class="btn" href="{{ url_for('main.index') }}">← Back</a>
+<h2 style="text-align:center;margin-top:8px">Expense Heatmap</h2>
+<div style="max-width:1100px;margin:16px auto">
+  <div style="margin-bottom:8px">Color intensity shows amount spent on that day (darker = more).</div>
+  <div class="heatmap">
+    <div class="heatmap-row heatmap-header">
+      <div class="heatmap-month">Month</div>
+      {% for d in range(1,32) %}<div class="heatmap-day">{{ d }}</div>{% endfor %}
+    </div>
+    {% for m in months %}
+      <div class="heatmap-row">
+        <div class="heatmap-month">{{ m }}</div>
+        {% for d in range(1,32) %}
+          {% set amt = heat.get(m, {}).get(d, 0) %}
+          {% if max_amt > 0 %}
+            {% set alpha = (amt / max_amt) %}
+          {% else %}
+            {% set alpha = 0 %}
+          {% endif %}
+          <div class="heatmap-day" title="{{ d }}: {{ amt|format_currency }}" style="background: rgba(123,97,255, {{ '%.2f'|format(alpha) }} );">
+            {% if amt>0 %}{{ amt|format_currency }}{% else %}&nbsp;{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
